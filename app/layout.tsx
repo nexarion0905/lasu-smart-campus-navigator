@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "LASU Smart Campus Navigator",
-  description: "Explore mapped places around Lagos State University, Ojo.",
+  description: "Search provisional destinations at Lagos State University in Ojo and Epe and review their sources.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -9,6 +9,8 @@ import {
   type CampusPlace,
 } from "@/src/lib/campus-places";
 
+type ListingInfo = Record<string, { campus: string; locator: string }>;
+
 function PinIcon({ className = "" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -45,10 +47,12 @@ function safeSourceUrl(url: string | undefined) {
 
 function PlaceCard({
   place,
+  campus,
   active,
   onSelect,
 }: {
   place: CampusPlace;
+  campus?: string;
   active: boolean;
   onSelect: () => void;
 }) {
@@ -67,7 +71,8 @@ function PlaceCard({
           </span>
         </span>
         <span className="place-meta">
-          {place.category} <span aria-hidden="true">·</span> Source-linked listing
+          {place.category} <span aria-hidden="true">·</span>{" "}
+          {campus && campus !== "Unconfirmed" ? campus + " campus" : "Campus unconfirmed"}
         </span>
       </span>
       <svg className="place-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -77,7 +82,7 @@ function PlaceCard({
   );
 }
 
-export default function Navigator() {
+export default function Navigator({ listingInfo }: { listingInfo: ListingInfo }) {
   const [query, setQuery] = useState("");
   const [selectedPlace, setSelectedPlace] = useState<CampusPlace | null>(null);
   const [locationMessage, setLocationMessage] = useState("");
@@ -120,7 +125,7 @@ export default function Navigator() {
           <span className="brand-mark"><PinIcon /></span>
           <span className="brand-type"><strong>LASU</strong><span>smart campus navigator</span></span>
         </a>
-        <div className="topbar-right"><span className="context-icon" aria-hidden="true"><PinIcon /></span><span>Ojo campus</span><span className="topbar-divider"/><span className="phase-label">MILESTONE 1</span></div>
+        <div className="topbar-right"><span className="context-icon" aria-hidden="true"><PinIcon /></span><span>Ojo &amp; Epe</span><span className="topbar-divider"/><span className="phase-label">MILESTONE 1</span></div>
       </header>
 
       <section className="welcome-strip" id="home">
@@ -144,7 +149,7 @@ export default function Navigator() {
               id="destination-search"
               type="search"
               maxLength={120}
-              placeholder="Search places or categories"
+              placeholder="Search names, campuses or categories"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -160,6 +165,7 @@ export default function Navigator() {
               <PlaceCard
                 key={place.id}
                 place={place}
+                campus={listingInfo[place.id]?.campus}
                 active={selectedPlace?.id === place.id}
                 onSelect={() => setSelectedPlace(place)}
               />
@@ -188,13 +194,18 @@ export default function Navigator() {
                 </div>
                 <p>{selectedPlace.description}</p>
                 {selectedPlace.verificationStatus !== "verified" && (
-                  <p className="not-pinned-note">This listing is not LASU-verified, so it is not shown as a map pin.</p>
+                  <p className="not-pinned-note">
+                    {selectedPlace.coordinates
+                      ? "Reference coordinates only. No verified entrance or map pin."
+                      : "Coordinates pending. No map pin."}
+                  </p>
                 )}
                 {selectedPlace.source && safeSourceUrl(selectedPlace.source.url) && (
                   <div className="details-source">
                     Source: <a href={safeSourceUrl(selectedPlace.source.url)!} target="_blank" rel="noreferrer">
                       {selectedPlace.source.name}
-                    </a> <span>· {selectedPlace.source.recordId}</span>
+                    </a>{" "}
+                    <span>· {listingInfo[selectedPlace.id]?.locator ?? selectedPlace.source.recordId}</span>
                   </div>
                 )}
               </>
