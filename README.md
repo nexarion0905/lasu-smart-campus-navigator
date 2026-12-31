@@ -4,7 +4,7 @@ A mobile-first campus navigation project for Lagos State University (LASU). The 
 
 ## Requirements
 
-- Node.js 20.19+ (verified with Node.js 24)
+- Node.js 24 recommended. The locked map and lint dependencies require Node.js 22.13 or later on the 22.x line.
 - npm
 
 ## Installation and development
@@ -21,6 +21,7 @@ Open <http://localhost:3000>. Search the 16 provisional destinations by name, ca
 ## Checks
 
 ```powershell
+npm audit
 npm run lint
 npm run typecheck
 npm test
