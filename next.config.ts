@@ -1,12 +1,14 @@
 import type { NextConfig } from "next";
 
+const staticExport = process.env.LASU_STATIC_EXPORT === "1";
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  output: staticExport ? "export" : undefined,
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: !staticExport,
+  partialPrefetching: !staticExport,
   turbopack: {
     rules: {
       "*.css": {

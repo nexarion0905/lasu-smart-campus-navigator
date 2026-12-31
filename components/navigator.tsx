@@ -75,9 +75,6 @@ function PlaceCard({
           {campus && campus !== "Unconfirmed" ? campus + " campus" : "Campus unconfirmed"}
         </span>
       </span>
-      <svg className="place-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-        <path d="m7 4 6 6-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
     </button>
   );
 }
@@ -85,6 +82,7 @@ function PlaceCard({
 export default function Navigator({ listingInfo }: { listingInfo: ListingInfo }) {
   const [query, setQuery] = useState("");
   const [selectedPlace, setSelectedPlace] = useState<CampusPlace | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
   const results = useMemo(() => searchCampusPlaces(query), [query]);
   const verifiedPlaces = useMemo(() => getVerifiedCampusPlaces(campusPlaces), []);
@@ -103,7 +101,7 @@ export default function Navigator({ listingInfo }: { listingInfo: ListingInfo })
           latitude: position.coords.latitude,
         };
         window.dispatchEvent(new CustomEvent("lasu-locate", { detail: coordinates }));
-        setLocationMessage("Your current location is shown on the map.");
+        setLocationMessage("Location received. If the map is unavailable, try again once it loads.");
       },
       (error) => {
         if (error.code === error.PERMISSION_DENIED) {
@@ -125,18 +123,18 @@ export default function Navigator({ listingInfo }: { listingInfo: ListingInfo })
           <span className="brand-mark"><PinIcon /></span>
           <span className="brand-type"><strong>LASU</strong><span>smart campus navigator</span></span>
         </a>
-        <div className="topbar-right"><span className="context-icon" aria-hidden="true"><PinIcon /></span><span>Ojo &amp; Epe</span><span className="topbar-divider"/><span className="phase-label">MILESTONE 1</span></div>
+        <div className="topbar-right"><span className="context-icon" aria-hidden="true"><PinIcon /></span><span>Ojo &amp; Epe</span><span className="topbar-divider"/><span className="phase-label">CAMPUS DIRECTORY</span></div>
       </header>
 
       <section className="welcome-strip" id="home">
         <div>
           <p className="eyebrow">CAMPUS EXPLORER</p>
           <h1>Find your way around LASU.</h1>
-          <p className="intro-copy">Search campus listings while LASU-verified map data is being prepared.</p>
+          <p className="intro-copy">Search by name, campus or category.</p>
         </div>
         <div className="data-note" role="note">
           <span className="note-icon">i</span>
-          <span>Provisional listings are labelled and are not pinned on the map.</span>
+          <span>Provisional listings have no destination pins.</span>
         </div>
       </section>
 
@@ -149,9 +147,12 @@ export default function Navigator({ listingInfo }: { listingInfo: ListingInfo })
               id="destination-search"
               type="search"
               maxLength={120}
-              placeholder="Search names, campuses or categories"
+              placeholder="Search LASU places"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setSelectedPlace(null);
+              }}
             />
           </div>
 
@@ -176,13 +177,13 @@ export default function Navigator({ listingInfo }: { listingInfo: ListingInfo })
                 <span>
                   {campusPlaces.length === 0
                     ? "Verified campus places still need to be added."
-                    : "Try another search. Verified LASU places still need to be added."}
+                    : "Try a shorter name, Ojo or Epe."}
                 </span>
               </div>
             )}
           </div>
 
-          <section className="destination-details" aria-labelledby="destination-title">
+          <section className="destination-details" aria-label="Selected destination" aria-live="polite">
             <div className="details-kicker">SELECTED DESTINATION</div>
             {selectedPlace ? (
               <>
@@ -226,7 +227,7 @@ export default function Navigator({ listingInfo }: { listingInfo: ListingInfo })
               <span className="map-caption-icon"><PinIcon /></span>
               <span><strong>LASU Ojo area</strong><small>Approximate OSM map view</small></span>
             </div>
-            <button className="location-button" onClick={locateMe}>
+            <button className="location-button" disabled={!mapReady} onClick={locateMe}>
               <span className="location-target" aria-hidden="true">◎</span><span>My location</span>
             </button>
           </div>
@@ -235,6 +236,7 @@ export default function Navigator({ listingInfo }: { listingInfo: ListingInfo })
               verifiedPlaces={verifiedPlaces}
               selectedPlace={selectedPlace}
               onSelect={setSelectedPlace}
+              onReadyChange={setMapReady}
               onLocation={() => setLocationMessage("Your current location is shown on the map.")}
             />
           </div>

@@ -35,10 +35,11 @@ export function classifyMapError(
   return styleLoaded ? "degraded" : "style";
 }
 
-export default function MapView({ verifiedPlaces = [], selectedPlace, onSelect, onLocation }: {
+export default function MapView({ verifiedPlaces, selectedPlace, onSelect, onLocation, onReadyChange }: {
   verifiedPlaces: VerifiedCampusPlace[];
   selectedPlace: CampusPlace | null;
   onSelect: (place: CampusPlace) => void;
+  onReadyChange: (ready: boolean) => void;
   onLocation: (coordinates: { longitude: number; latitude: number }) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,6 +72,7 @@ export default function MapView({ verifiedPlaces = [], selectedPlace, onSelect, 
       const onStyleLoad = () => {
         if (disposed) return;
         styleLoaded = true;
+        onReadyChange(true);
         setMapState("ready");
       };
       map.on("load", () => {
@@ -105,6 +107,7 @@ export default function MapView({ verifiedPlaces = [], selectedPlace, onSelect, 
         }
 
         if (errorKind === "style") {
+          onReadyChange(false);
           setMapError("The map style could not be loaded. Check your connection and map provider settings.");
           setMapState("error");
           return;
@@ -118,15 +121,20 @@ export default function MapView({ verifiedPlaces = [], selectedPlace, onSelect, 
       map.on("error", onMapError);
     }).catch(() => {
       if (!disposed) {
-        setMapError("The map could not start in this browser. Check WebGL support and reload the page.");
+        setMapError("The interactive map could not start. You can still search all destinations.");
         setMapState("error");
       }
     });
 
-    return () => { disposed = true; userMarkerRef.current?.remove(); map?.remove(); mapRef.current = null; };
-    // Map is initialized once; selected place updates are handled in the following effect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => {
+      disposed = true;
+      onReadyChange(false);
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      map?.remove();
+      mapRef.current = null;
+    };
+  }, [onReadyChange, onSelect, verifiedPlaces]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -136,21 +144,24 @@ export default function MapView({ verifiedPlaces = [], selectedPlace, onSelect, 
 
   function locateUser(event: Event) {
     const coordinates = (event as CustomEvent<{ longitude: number; latitude: number }>).detail;
-    if (coordinates) {
-      mapRef.current?.flyTo({ center: [coordinates.longitude, coordinates.latitude], zoom: 16, duration: 700 });
-      if (mapRef.current) {
+    const map = mapRef.current;
+    if (!coordinates || mapState !== "ready" || !map) return;
+
+    const point: [number, number] = [coordinates.longitude, coordinates.latitude];
+    map.flyTo({ center: point, zoom: 16, duration: 700 });
+    import("maplibre-gl").then(({ Marker }) => {
+      if (mapRef.current !== map) return;
+      if (userMarkerRef.current) {
+        userMarkerRef.current.setLngLat(point);
+      } else {
         const element = document.createElement("span");
         element.className = "user-position-marker";
         element.setAttribute("aria-label", "Your current location");
         element.setAttribute("role", "img");
-        userMarkerRef.current?.remove();
-        import("maplibre-gl").then(({ Marker }) => {
-          if (!mapRef.current) return;
-          userMarkerRef.current = new Marker({ element, anchor: "center" }).setLngLat([coordinates.longitude, coordinates.latitude]).addTo(mapRef.current);
-        });
+        userMarkerRef.current = new Marker({ element, anchor: "center" }).setLngLat(point).addTo(map);
       }
       onLocation(coordinates);
-    }
+    });
   }
 
   // The toolbar obtains permission and dispatches a position only after success.
@@ -163,7 +174,7 @@ export default function MapView({ verifiedPlaces = [], selectedPlace, onSelect, 
     <div className="map-frame">
       <div ref={containerRef} className="map-canvas" aria-label="Map centered on LASU Ojo campus" role="application" />
       {mapState === "loading" && <div className="map-state" role="status"><span className="spinner"/><strong>Loading campus map</strong><span>Connecting to the map service…</span></div>}
-      {mapState === "ready" && verifiedPlaces.length === 0 && <div className="map-pending" role="status"><span className="pending-icon">⌖</span><strong>Campus map data pending</strong><span>No LASU-verified destination coordinates are available yet. Provisional listings remain searchable, but are not shown as pins.</span></div>}
+      {mapState === "ready" && verifiedPlaces.length === 0 && <div className="map-pending" role="status"><span className="pending-icon">⌖</span><strong>Entrance checks pending</strong><span>Provisional places are searchable.</span></div>}
       {mapNotice && mapState !== "error" && (
         <div
           className="map-degraded"
@@ -194,7 +205,19 @@ export default function MapView({ verifiedPlaces = [], selectedPlace, onSelect, 
           <span>{mapNotice}</span>
         </div>
       )}
-      {mapState === "error" && <div className="map-state map-error" role="alert"><span className="map-error-icon">!</span><strong>Map unavailable</strong><span>{mapError || "The map style or tile service could not load."}</span><a href="https://openfreemap.org/quick_start/" target="_blank" rel="noreferrer">Map provider setup</a></div>}
+      {mapState === "error" && (
+        <div className="map-state map-error" role="status">
+          <strong>Ojo campus area</strong>
+          <span>{mapError || "The map style or tile service could not load."}</span>
+          <a
+            href={`https://www.openstreetmap.org/#map=${Math.floor(campusViewport.zoom)}/${campusViewport.center[1]}/${campusViewport.center[0]}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open Ojo in OpenStreetMap
+          </a>
+        </div>
+      )}
     </div>
   );
 }

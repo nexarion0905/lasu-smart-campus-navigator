@@ -28,6 +28,10 @@ npm test
 npm run build
 ```
 
+The project uses ESLint 10 with a zero-warning limit. The flat configuration loads the Next.js Core Web Vitals plugin directly alongside React, Hooks, TypeScript, accessibility and import rules. Use `npm ci --strict-peer-deps` to check compatibility when updating the lockfile.
+
+For a static phone preview, set `LASU_STATIC_EXPORT=1` in the build environment and run `npm run build`. Serve the resulting `out/` directory over HTTPS behind owner-only access. The static build disables Cache Components and Partial Prefetching. Without this variable the normal Next.js server build stays enabled. Keep field observations out of both builds.
+
 Vitest checks the 16 IDs, evidence links, campus counts, original OSM points, missing coordinates, search results, verified-only filtering, empty datasets, map-style URL validation and map error classification.
 
 For a browser check, open the production build with `npm start`. Confirm an empty search shows 16 results. Search for `library` and check both the building and the CBT Centre. Search for `Epe` and check both Epe venues. Select an OSM record and a LASU listing. The source and coordinate messages should change, with zero destination pins or automatic zoom. Repeat on a narrow screen and check that the last card is reachable.
